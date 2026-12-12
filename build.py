@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """shogi-staging: 開発版の SHOGI-TOUR をステージング用サイトに組み立てる。
 
-使い方: python3 build.py <shogi のチェックアウト先> <出力先> <コミットSHA>
+使い方: python3 build.py <shogi のチェックアウト先> <出力先> <コミットSHA> [枝の名前]
+
+枝の名前が開発用の枝（DEFAULT_REF）と違うときは、帯の色と文言が変わる。
 
 やること（アプリ本体のロジックには手を入れない）:
   1. 公開に必要なファイルだけを写す
@@ -14,6 +16,7 @@
 import json, os, re, shutil, sys, datetime
 
 STAGING_HOST = 'staging.shogi-tour.jp'
+DEFAULT_REF = 'chore/shogi-tour-apphq-003h-2d-orphan-clean-base'
 FILES = ['shogi_v4.html', 'index.html', 'sw.js', 'manifest.webmanifest',
          'apple-touch-icon.png', 'icon-192.png', 'icon-192-maskable.png',
          'icon-512.png', 'icon-512-maskable.png',
@@ -45,10 +48,14 @@ GUARD = ('<script>/* STAGING-GUARD: github.io で開かれたら保存を一切�
  '<a href=\\"https://%s/\\">https://%s/</a>";document.body.appendChild(d);});'
  '})();</script>\n') % (STAGING_HOST, STAGING_HOST)
 
-def banner(sha7):
-    return ('<div id="staging-banner" role="status" style="background:#b45309;color:#fff;text-align:center;'
-            'font:bold 15px/1.5 sans-serif;padding:6px 8px">ステージング環境（確認用・本番ではありません）'
-            '　版 %s</div>\n' % sha7)
+def banner(sha7, ref):
+    if ref == DEFAULT_REF:
+        color, text = '#b45309', 'ステージング環境（確認用・本番ではありません）'
+    else:
+        color, text = '#6d28d9', 'ステージング環境（作業中の枝 %s を表示中・本番ではありません）' % ref
+    return ('<div id="staging-banner" role="status" style="background:%s;color:#fff;text-align:center;'
+            'font:bold 15px/1.5 sans-serif;padding:6px 8px">%s'
+            '　版 %s</div>\n' % (color, text, sha7))
 
 def inject_once(text, pattern, addition, name):
     m = re.search(pattern, text, flags=re.M)
@@ -57,9 +64,12 @@ def inject_once(text, pattern, addition, name):
     return text[:m.end()] + addition + text[m.end():]
 
 def main():
-    if len(sys.argv) != 4:
+    if len(sys.argv) not in (4, 5):
         sys.exit(__doc__)
     src, out, sha = sys.argv[1], sys.argv[2], sys.argv[3]
+    ref = sys.argv[4] if len(sys.argv) == 5 else DEFAULT_REF
+    if not re.fullmatch(r'[A-Za-z0-9._/-]{1,200}', ref):
+        sys.exit('build: 枝の名前に使えない文字がある')
     if not re.fullmatch(r'[0-9a-f]{40}', sha):
         sys.exit('build: SHA は40桁の16進で渡す')
     sha7 = sha[:7]
@@ -77,7 +87,7 @@ def main():
         p = os.path.join(out, f)
         t = open(p, encoding='utf-8').read()
         t = inject_once(t, r'^<head>\n', GUARD, f)
-        t = inject_once(t, r'^<body[^>]*>\n', banner(sha7), f)
+        t = inject_once(t, r'^<body[^>]*>\n', banner(sha7, ref), f)
         t, n = re.subn(r'<title>', '<title>[確認用] ', t, count=1)
         if n != 1:
             sys.exit('build: %s に title が無い' % f)
@@ -110,11 +120,11 @@ def main():
                 if bad.encode() in b:
                     sys.exit('build: 本番の設定が混ざっている: %s に %s' % (os.path.join(root, n_), bad))
 
-    info = {'source_repo': 'kazuo1970takahashi-sketch/shogi', 'source_sha': sha,
+    info = {'source_repo': 'kazuo1970takahashi-sketch/shogi', 'source_ref': ref, 'source_sha': sha,
             'built_at': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}
     json.dump(info, open(os.path.join(out, 'staging-info.json'), 'w'), indent=2)
     open(os.path.join(out, '.nojekyll'), 'w').close()
-    print('build: OK  sha=%s  files=%d' % (sha7, sum(len(n) for _, _, n in os.walk(out))))
+    print('build: OK  ref=%s  sha=%s  files=%d' % (ref, sha7, sum(len(n) for _, _, n in os.walk(out))))
 
 if __name__ == '__main__':
     main()

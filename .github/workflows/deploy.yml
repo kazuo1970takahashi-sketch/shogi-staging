@@ -1,9 +1,10 @@
 name: Deploy staging
 
-# 開発版の SHOGI-TOUR を staging.shogi-tour.jp に公開する。
-#   - main に変更が入ったとき（組み立て道具を直したとき）
-#   - 1時間に1回（開発用の枝が変わっていなければ何もしない）
+# SHOGI-TOUR を staging.shogi-tour.jp に公開する。
+#   - main に変更が入ったとき（組み立て道具を直したとき・SOURCE_REF を書き換えたとき）
+#   - 1時間に1回（公開元の枝が変わっていなければ何もしない）
 #   - Actions 画面から手で実行したとき
+# どの枝を公開するかは SOURCE_REF ファイルの1行目で決まる。
 on:
   push:
     branches: [main]
@@ -31,11 +32,22 @@ jobs:
       - name: このリポジトリ（組み立て道具）を取得
         uses: actions/checkout@v4
 
-      - name: 開発版の SHOGI-TOUR を取得
+      - name: 公開する枝を決める
+        id: src
+        run: |
+          ref=$(head -n 1 SOURCE_REF | tr -d '[:space:]')
+          if ! printf '%s' "${ref}" | grep -Eq '^[A-Za-z0-9._/-]{1,200}$'; then
+            echo "::error::SOURCE_REF の枝の名前が不正です"
+            exit 1
+          fi
+          echo "ref=${ref}" >> "$GITHUB_OUTPUT"
+          echo "公開する枝: ${ref}"
+
+      - name: SHOGI-TOUR を取得
         uses: actions/checkout@v4
         with:
           repository: kazuo1970takahashi-sketch/shogi
-          ref: chore/shogi-tour-apphq-003h-2d-orphan-clean-base
+          ref: ${{ steps.src.outputs.ref }}
           path: src
           persist-credentials: false
 
@@ -48,17 +60,17 @@ jobs:
           echo "sha=${sha}" >> "$GITHUB_OUTPUT"
           live=$(curl -fsS --max-time 20 https://staging.shogi-tour.jp/staging-info.json 2>/dev/null \
             | python3 -c 'import json,sys; print(json.load(sys.stdin).get("source_sha",""))' 2>/dev/null || true)
-          echo "公開中: ${live:-（取得できず）} / 開発版: ${sha}"
+          echo "公開中: ${live:-（取得できず）} / 公開元: ${sha}"
           if [ "${EVENT_NAME}" = "schedule" ] && [ "${live}" = "${sha}" ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "開発版は変わっていないので、今回は公開し直さない。"
+            echo "公開元は変わっていないので、今回は公開し直さない。"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
       - name: 組み立て
         if: steps.check.outputs.skip != 'true'
-        run: python3 build.py src _site "${{ steps.check.outputs.sha }}"
+        run: python3 build.py src _site "${{ steps.check.outputs.sha }}" "${{ steps.src.outputs.ref }}"
 
       - name: Pages の準備
         if: steps.check.outputs.skip != 'true'
