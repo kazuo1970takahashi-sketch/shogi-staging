@@ -72,6 +72,13 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         run: python3 build.py src _site "${{ steps.check.outputs.sha }}" "${{ steps.src.outputs.ref }}"
 
+      - name: クラウド設定を足す
+        if: steps.check.outputs.skip != 'true'
+        env:
+          # ステージング用クラウドの「公開してよい鍵」。未設定ならクラウド設定なしで公開する。
+          STAGING_SUPABASE_KEY: ${{ secrets.STAGING_SUPABASE_KEY }}
+        run: python3 cloud_config.py _site
+
       - name: Pages の準備
         if: steps.check.outputs.skip != 'true'
         uses: actions/configure-pages@v5
