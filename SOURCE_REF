@@ -1,2 +1,2 @@
-chore/shogi-tour-apphq-003h-2d-orphan-clean-base
-# 2026-12-13 22:13 #997 を merge したので既定の枝へ戻した
+feat/tournament-date-guard
+# 2026-12-14 13:24 開催日の取り違えを防ぐ変更（16f1bc1）の確認用。確認後は既定の枝へ戻す
