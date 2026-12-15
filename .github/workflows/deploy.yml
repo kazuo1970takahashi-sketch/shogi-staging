@@ -84,6 +84,11 @@ jobs:
         # 公開元の枝に test/tools/sim_page/ があるときだけ、_site/sim/ に写す（無ければ何もしない）。
         run: python3 sim_page.py src _site
 
+      - name: 個人情報の取り扱い・利用規約のページを足す
+        if: steps.check.outputs.skip != 'true'
+        # 公開元の枝に docs/privacy.html・docs/terms.html があるときだけ写す（無ければ何もしない）。
+        run: python3 optional_docs.py src _site
+
       - name: Pages の準備
         if: steps.check.outputs.skip != 'true'
         uses: actions/configure-pages@v5
