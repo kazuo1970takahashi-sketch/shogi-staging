@@ -1,2 +1,2 @@
-chore/shogi-tour-apphq-003h-2d-orphan-clean-base
-# 2026-12-14 23:02 #1003 を merge したので既定の枝（開発用の枝）へ戻した
+fix/rank-tie-group
+# 2026-12-15 19:46 同点が3人以上のときの順位の修正（#1006）の確認用。確認後は既定の枝へ戻す
