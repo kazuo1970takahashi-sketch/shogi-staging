@@ -1,2 +1,2 @@
-chore/shogi-tour-apphq-003h-2d-orphan-clean-base
-# 2026-12-15 20:35 #1006・#1007 を merge したので既定の枝（開発用の枝）へ戻した
+test/sim-browser
+# 2026-12-15 21:22 通しテストのページ（SIM-PAGE-001）の確認用。アプリ本体は開発用の枝と同じ。確認後は既定の枝へ戻す

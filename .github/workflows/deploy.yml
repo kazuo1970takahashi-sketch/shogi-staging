@@ -79,6 +79,11 @@ jobs:
           STAGING_SUPABASE_KEY: ${{ secrets.STAGING_SUPABASE_KEY }}
         run: python3 cloud_config.py _site
 
+      - name: 通しテストのページを足す
+        if: steps.check.outputs.skip != 'true'
+        # 公開元の枝に test/tools/sim_page/ があるときだけ、_site/sim/ に写す（無ければ何もしない）。
+        run: python3 sim_page.py src _site
+
       - name: Pages の準備
         if: steps.check.outputs.skip != 'true'
         uses: actions/configure-pages@v5
