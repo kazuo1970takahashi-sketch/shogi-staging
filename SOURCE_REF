@@ -1,2 +1,2 @@
-chore/shogi-tour-apphq-003h-2d-orphan-clean-base
-# 2026-12-15 22:08 既定の枝（開発用の枝）。PR #1008（通しテストのページ）は merge 済みなので /sim/ はこの枝からも出る
+fix/cloud-snapshot-merge
+# 2026-12-15 22:33 PR #1009（2 台分担でもクラウドの星取表に両方の級が残る）の確認用。確認後は既定の枝へ戻す
